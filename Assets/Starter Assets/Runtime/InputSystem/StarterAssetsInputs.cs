@@ -5,28 +5,32 @@ using UnityEngine.InputSystem;
 
 namespace StarterAssets
 {
-	public class StarterAssetsInputs : MonoBehaviour
-	{
-		[Header("Character Input Values")]
-		public Vector2 move;
-		public Vector2 look;
-		public bool jump;
-		public bool sprint;
+    public class StarterAssetsInputs : MonoBehaviour
+    {
+        [Header("Character Input Values")]
+        public Vector2 move;
+        public Vector2 look;
+        public bool jump;
+        public bool sprint;
 
-		[Header("Movement Settings")]
-		public bool analogMovement;
-		public bool lookFromTouch;
+        [Header("Movement Settings")]
+        public bool analogMovement;
+        public bool lookFromTouch;
 
         [Header("Mouse Cursor Settings")]
-		public bool cursorLocked = true;
-		public bool cursorInputForLook = true;
+        public bool cursorLocked = true;
+        public bool cursorInputForLook = true;
 
-		[Header("Shooting Settings")]
+        [Header("Shooting Settings")]
 
-		public GameObject projectilePrefab;
+        public GameObject projectilePrefab;
         public Transform projectileSpawnPoint;
 
-		public float projectileForce = 20f;
+        public float projectileForce = 20f;
+
+        // Otros scripts (por ejemplo WeaponAmmo) se enganchan acá para permitir o bloquear el disparo.
+        // Si devuelve false, no se dispara.
+        public System.Func<bool> shootGate;
 
 #if ENABLE_INPUT_SYSTEM
         public void OnMove(InputValue value)
@@ -61,46 +65,53 @@ namespace StarterAssets
 
 #endif
 
-		private void Shoot(){
-			Debug.Log("Shooting thing");
+        private void Shoot()
+        {
+            // No disparar con el juego en pausa / victoria / derrota
+            if (Time.timeScale == 0f) return;
 
-			GameObject newProjectile =  Instantiate(projectilePrefab, projectileSpawnPoint.position, transform.rotation);
+            // Sin munición o recargando: no se dispara
+            if (shootGate != null && !shootGate()) return;
 
-			newProjectile.GetComponent<Rigidbody>().AddForce(projectileSpawnPoint.up * projectileForce, ForceMode.Impulse);
+            Debug.Log("Shooting thing");
 
-			Destroy(newProjectile, 5f);
+            GameObject newProjectile = Instantiate(projectilePrefab, projectileSpawnPoint.position, transform.rotation);
 
-		}
+            newProjectile.GetComponent<Rigidbody>().AddForce(projectileSpawnPoint.up * projectileForce, ForceMode.Impulse);
 
-		public void MoveInput(Vector2 newMoveDirection)
-		{
-			move = newMoveDirection;
-		} 
+            Destroy(newProjectile, 5f);
 
-		public void LookInput(Vector2 newLookDirection)
-		{
-			look = newLookDirection;
-		}
+        }
 
-		public void JumpInput(bool newJumpState)
-		{
-			jump = newJumpState;
-		}
+        public void MoveInput(Vector2 newMoveDirection)
+        {
+            move = newMoveDirection;
+        }
 
-		public void SprintInput(bool newSprintState)
-		{
-			sprint = newSprintState;
-		}
-		
-		private void OnApplicationFocus(bool hasFocus)
-		{
-			SetCursorState(cursorLocked);
-		}
+        public void LookInput(Vector2 newLookDirection)
+        {
+            look = newLookDirection;
+        }
 
-		private void SetCursorState(bool newState)
-		{
-			Cursor.lockState = newState ? CursorLockMode.Locked : CursorLockMode.None;
-		}
-	}
-	
+        public void JumpInput(bool newJumpState)
+        {
+            jump = newJumpState;
+        }
+
+        public void SprintInput(bool newSprintState)
+        {
+            sprint = newSprintState;
+        }
+
+        private void OnApplicationFocus(bool hasFocus)
+        {
+            SetCursorState(cursorLocked);
+        }
+
+        private void SetCursorState(bool newState)
+        {
+            Cursor.lockState = newState ? CursorLockMode.Locked : CursorLockMode.None;
+        }
+    }
+
 }
